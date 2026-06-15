@@ -43,16 +43,16 @@ def run_ps(command: str, timeout: int = 30) -> PSResult:
 
 
 def ping_host(host: str, timeout_seconds: int = 5, source_ip: Optional[str] = None) -> bool:
-    """Returns True if host is reachable. source_ip pins the outgoing source address."""
+    """Returns True if host is reachable — a plain ping, just like cmd.
+
+    source_ip is accepted for API compatibility but intentionally ignored:
+    Windows routes the ping to the correct adapter automatically based on the
+    destination subnet, and binding a source address only causes failures when
+    it doesn't exactly match the adapter.
+    """
     if IS_WINDOWS:
-        # Use native ping.exe (same as cmd). ping's -S flag binds the source
-        # address at the routing layer. Note: Test-Connection's -Source is NOT
-        # an equivalent — it designates a remote originating computer over WMI
-        # and fails for local IPs, so it must not be used here.
-        cmd = ["ping", "-n", "1", "-w", str(timeout_seconds * 1000)]
-        if source_ip:
-            cmd += ["-S", source_ip]
-        cmd.append(host)
+        # Native ping.exe — exactly what works from cmd: `ping <ip>`.
+        cmd = ["ping", "-n", "1", "-w", str(timeout_seconds * 1000), host]
         try:
             proc = subprocess.run(
                 cmd,
