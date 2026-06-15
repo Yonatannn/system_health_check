@@ -43,14 +43,31 @@ def run_ps(command: str, timeout: int = 30) -> PSResult:
 
 
 def ping_host(host: str, timeout_seconds: int = 5, source_ip: Optional[str] = None) -> bool:
-    """Returns True if host is reachable. source_ip pins the outgoing interface."""
+    """Returns True if host is reachable. source_ip pins the outgoing source address."""
     if IS_WINDOWS:
-        source_clause = f"-Source {source_ip}" if source_ip else ""
-        result = run_ps(
-            f"Test-Connection -ComputerName {host} {source_clause} -Count 1 -Quiet -ErrorAction SilentlyContinue",
-            timeout=timeout_seconds + 5,
-        )
-        return result.success and "True" in result.stdout
+        # Use native ping.exe (same as cmd). ping's -S flag binds the source
+        # address at the routing layer. Note: Test-Connection's -Source is NOT
+        # an equivalent — it designates a remote originating computer over WMI
+        # and fails for local IPs, so it must not be used here.
+        cmd = ["ping", "-n", "1", "-w", str(timeout_seconds * 1000)]
+        if source_ip:
+            cmd += ["-S", source_ip]
+        cmd.append(host)
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds + 5,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            # ping.exe can exit 0 even for "Destination host unreachable"
+            # replies that come from a router, so require an actual echo reply.
+            return proc.returncode == 0 and "TTL=" in (proc.stdout or "").upper()
+        except subprocess.TimeoutExpired:
+            return False
+        except Exception:
+            return False
     else:
         import subprocess as sp
         try:
