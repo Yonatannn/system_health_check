@@ -52,7 +52,8 @@ def ping_host(host: str, timeout_seconds: int = 5, source_ip: Optional[str] = No
     """
     if IS_WINDOWS:
         # Native ping.exe — exactly what works from cmd: `ping <ip>`.
-        cmd = ["ping", "-n", "1", "-w", str(timeout_seconds * 1000), host]
+        # -n 1 sends a single echo (one packet) instead of the default 4.
+        cmd = ["ping", "-n", "1", host]
         try:
             proc = subprocess.run(
                 cmd,
