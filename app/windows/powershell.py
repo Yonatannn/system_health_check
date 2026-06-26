@@ -43,14 +43,32 @@ def run_ps(command: str, timeout: int = 30) -> PSResult:
 
 
 def ping_host(host: str, timeout_seconds: int = 5, source_ip: Optional[str] = None) -> bool:
-    """Returns True if host is reachable. source_ip pins the outgoing interface."""
+    """Returns True if host is reachable — a plain ping, just like cmd.
+
+    source_ip is accepted for API compatibility but intentionally ignored:
+    Windows routes the ping to the correct adapter automatically based on the
+    destination subnet, and binding a source address only causes failures when
+    it doesn't exactly match the adapter.
+    """
     if IS_WINDOWS:
-        source_clause = f"-Source {source_ip}" if source_ip else ""
-        result = run_ps(
-            f"Test-Connection -ComputerName {host} {source_clause} -Count 1 -Quiet -ErrorAction SilentlyContinue",
-            timeout=timeout_seconds + 5,
-        )
-        return result.success and "True" in result.stdout
+        # Native ping.exe — exactly what works from cmd: `ping <ip>`.
+        # -n 1 sends a single echo (one packet) instead of the default 4.
+        cmd = ["ping", "-n", "1", host]
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds + 5,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            # ping.exe can exit 0 even for "Destination host unreachable"
+            # replies that come from a router, so require an actual echo reply.
+            return proc.returncode == 0 and "TTL=" in (proc.stdout or "").upper()
+        except subprocess.TimeoutExpired:
+            return False
+        except Exception:
+            return False
     else:
         import subprocess as sp
         try:
