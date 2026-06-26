@@ -1,16 +1,20 @@
 # Developer convenience targets (macOS / Linux).
 # The GUI needs PySide6, which has no wheels for Python 3.14 yet — so the venv
 # is built on python3.12. Adjust PYTHON below if your interpreter differs.
+#
+# The venv lives OUTSIDE the project tree on purpose: in a git worktree, tools
+# that reset untracked files would otherwise half-delete an in-tree .venv and
+# break the Qt plugins ("Could not find the Qt platform plugin 'cocoa'").
 
 PYTHON ?= python3.12
-VENV := .venv
+VENV ?= $(HOME)/.local/share/GroundStationHealthCheck/venv
 PY := $(VENV)/bin/python
 
 .PHONY: help setup run-tech run-dev test smoke demo-bundle clean
 
 help:
 	@echo "Targets:"
-	@echo "  setup        Create .venv (python3.12) and install PySide6"
+	@echo "  setup        Create the venv (python3.12) and install PySide6"
 	@echo "  run-tech     Launch the Technician health-check app (native window)"
 	@echo "  run-dev      Launch the Developer bundle-builder app (coming soon)"
 	@echo "  demo-bundle  Build + import a demo bundle so the tech app isn't empty"
