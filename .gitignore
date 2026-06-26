@@ -13,3 +13,8 @@ backups/*
 !backups/.gitkeep
 data/sources/
 data/cache/
+
+# Local dev environment / artifacts
+.venv/
+*.gsbundle
+.DS_Store
