@@ -54,7 +54,9 @@ class ResultRow(QFrame):
     def __init__(self, result: CheckResult, parent=None):
         super().__init__(parent)
         self.setFrameShape(QFrame.Shape.StyledPanel)
-        self.setStyleSheet("QFrame { border: 1px solid #e0e0e0; border-radius: 3px; }")
+        self.setStyleSheet(
+            "QFrame { background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 3px; }"
+        )
         layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 6, 8, 6)
 

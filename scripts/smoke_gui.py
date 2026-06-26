@@ -29,6 +29,9 @@ from app.core.result import make_pass, make_fail, make_warning, make_skipped  # 
 def main() -> int:
     app = QApplication(sys.argv)
 
+    from app.ui.theme import apply_light_theme
+    apply_light_theme(app)
+
     from app.ui.tech_window import TechnicianWindow
     w = TechnicianWindow()
     w.show()

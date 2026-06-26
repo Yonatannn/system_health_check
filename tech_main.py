@@ -7,6 +7,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
+from app.ui.theme import apply_light_theme
 from app.ui.tech_window import TechnicianWindow
 
 
@@ -14,6 +15,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Ground Station Health Check")
     app.setOrganizationName("GroundStation")
+    apply_light_theme(app)
 
     window = TechnicianWindow()
     window.show()

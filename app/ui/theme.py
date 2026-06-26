@@ -1,7 +1,8 @@
 """Shared visual styling for both apps (PySide6)."""
 from __future__ import annotations
 
-from PySide6.QtWidgets import QLabel, QFrame
+from PySide6.QtWidgets import QLabel, QFrame, QApplication
+from PySide6.QtGui import QPalette, QColor
 from PySide6.QtCore import Qt
 
 from app.core.models import CheckStatus, OverallStatus
@@ -26,15 +27,56 @@ OVERALL_BG = {
 }
 
 APP_STYLESHEET = """
-QMainWindow, QWidget#root { background-color: #fafafa; }
-QGroupBox { font-weight: bold; border: 1px solid #e0e0e0; border-radius: 4px;
-            margin-top: 8px; padding-top: 10px; }
+QMainWindow, QDialog, QWidget#root { background-color: #fafafa; }
+QLabel { color: #212121; background: transparent; }
+QGroupBox { font-weight: bold; color: #212121; border: 1px solid #e0e0e0;
+            border-radius: 4px; margin-top: 8px; padding-top: 10px;
+            background-color: #ffffff; }
 QGroupBox::title { subcontrol-origin: margin; left: 10px; }
 QPushButton { border-radius: 4px; padding: 6px 14px; }
-QComboBox { padding: 4px; min-height: 22px; }
-QLineEdit { padding: 4px; border: 1px solid #bdbdbd; border-radius: 3px; }
-QTableWidget { border: 1px solid #e0e0e0; }
+QComboBox { padding: 4px; min-height: 22px; color: #212121;
+            background-color: #ffffff; border: 1px solid #bdbdbd; border-radius: 3px; }
+QComboBox QAbstractItemView { color: #212121; background-color: #ffffff;
+            selection-background-color: #1565c0; selection-color: #ffffff; }
+QLineEdit { padding: 4px; color: #212121; background-color: #ffffff;
+            border: 1px solid #bdbdbd; border-radius: 3px; }
+QTableWidget { border: 1px solid #e0e0e0; background-color: #ffffff; color: #212121; }
+QScrollArea { background-color: #fafafa; border: none; }
+QScrollArea > QWidget > QWidget { background-color: #fafafa; }
+QPlainTextEdit, QTextEdit { background-color: #ffffff; color: #212121;
+            border: 1px solid #e0e0e0; }
 """
+
+
+def apply_light_theme(app: QApplication) -> None:
+    """Pin the app to a consistent light theme, independent of the OS appearance.
+
+    Without this, macOS dark mode (or a dark Windows theme) makes the
+    hard-coded light styling unreadable — light text on light panels, and an
+    unstyled results area falling back to system black. Forcing the Fusion
+    style + an explicit light palette guarantees the same legible look on every
+    machine, dark mode or not.
+    """
+    app.setStyle("Fusion")
+    role = QPalette.ColorRole
+    group = QPalette.ColorGroup
+    pal = QPalette()
+    pal.setColor(role.Window, QColor("#fafafa"))
+    pal.setColor(role.WindowText, QColor("#212121"))
+    pal.setColor(role.Base, QColor("#ffffff"))
+    pal.setColor(role.AlternateBase, QColor("#f0f0f0"))
+    pal.setColor(role.Text, QColor("#212121"))
+    pal.setColor(role.Button, QColor("#f0f0f0"))
+    pal.setColor(role.ButtonText, QColor("#212121"))
+    pal.setColor(role.ToolTipBase, QColor("#ffffff"))
+    pal.setColor(role.ToolTipText, QColor("#212121"))
+    pal.setColor(role.PlaceholderText, QColor("#9e9e9e"))
+    pal.setColor(role.Highlight, QColor("#1565c0"))
+    pal.setColor(role.HighlightedText, QColor("#ffffff"))
+    for r in (role.Text, role.WindowText, role.ButtonText):
+        pal.setColor(group.Disabled, r, QColor("#9e9e9e"))
+    app.setPalette(pal)
+    app.setStyleSheet(APP_STYLESHEET)
 
 PRIMARY_BUTTON = (
     "QPushButton { background-color: #1565c0; color: white; padding: 8px 18px;"
